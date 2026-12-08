@@ -1,0 +1,2769 @@
+Save the complete code below as index.html. It has been hardened to work
+seamlessly both in live HTML previews (with safe in-memory fallbacks if browser
+storage or hash URLs are restricted in a preview iframe, plus non-blocking toast
+notifications) and directly in any browser.
+
+Default Admin Login Credentials (selectable in the Login ID dropdown)
+
+  - admin (Chief Admin) — Password: Rushichar@2026
+  - citydesk (City Editor) — Password: City@2026
+  - politicsdesk (Politics Editor) — Password: Politics@2026
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rushichar - Daily City Happenings &amp; Politics</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Merriweather:wght@700;900&family=Poppins:wght@500;700;800&display=swap');
+
+    :root {
+      --navy-dark: #091834;
+      --navy: #0e244d;
+      --red: #cc0000;
+      --red-dark: #9e0000;
+      --accent-orange: #ff5722;
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --border: #dfe4ec;
+      --text-main: #18202c;
+      --text-muted: #5a6577;
+      --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-serif: 'Merriweather', Georgia, serif;
+      --shadow-sm: 0 2px 6px rgba(10, 24, 52, 0.06);
+      --shadow-md: 0 8px 24px rgba(10, 24, 52, 0.12);
+      --radius: 8px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      color: var(--text-main);
+      line-height: 1.55;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    img, video { max-width: 100%; display: block; }
+
+    /* ===== TOP HEADER ===== */
+    .site-header {
+      background: var(--navy-dark);
+      color: #fff;
+      position: sticky;
+      top: 0;
+      z-index: 900;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .header-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 0 18px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .header-left { display: flex; align-items: center; gap: 14px; }
+
+    .hamburger-btn {
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 22px;
+      cursor: pointer;
+      padding: 4px 6px;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .brand-logo { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+
+    .brand-badge {
+      background: linear-gradient(135deg, var(--red), #ff2a2a);
+      color: #fff;
+      font-family: var(--font-serif);
+      font-weight: 900;
+      font-size: 20px;
+      letter-spacing: 0.5px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      line-height: 1;
+      text-transform: uppercase;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: #b8c7e0;
+      display: none;
+    }
+
+    @media (min-width: 900px) { .brand-sub { display: block; } }
+
+    .main-nav {
+      display: none;
+      align-items: center;
+      gap: 22px;
+      margin-left: 14px;
+    }
+
+    @media (min-width: 992px) { .main-nav { display: flex; } }
+
+    .main-nav a {
+      font-size: 14px;
+      font-weight: 600;
+      color: #dce6f5;
+      padding: 18px 2px;
+      border-bottom: 3px solid transparent;
+      transition: color 0.2s, border-color 0.2s;
+      white-space: nowrap;
+    }
+
+    .main-nav a:hover,
+    .main-nav a.active {
+      color: #fff;
+      border-bottom-color: var(--accent-orange);
+    }
+
+    .header-right { display: flex; align-items: center; gap: 10px; }
+
+    .edition-pill {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      display: none;
+    }
+
+    @media (min-width: 640px) {
+      .edition-pill { display: inline-flex; align-items: center; gap: 5px; }
+    }
+
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #fff;
+      border-radius: 6px;
+      padding: 6px 11px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.2s;
+    }
+
+    .icon-btn:hover { background: rgba(255, 255, 255, 0.22); }
+
+    .icon-btn.calendar-trigger {
+      background: var(--red);
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    .icon-btn.calendar-trigger:hover { background: var(--red-dark); }
+
+    .live-badge {
+      background: var(--red);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 4px;
+      letter-spacing: 0.6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      background: #fff;
+      border-radius: 50%;
+      animation: pulse 1.3s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .mobile-drawer {
+      display: none;
+      background: var(--navy);
+      padding: 12px 18px 18px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .mobile-drawer.open { display: block; }
+
+    .mobile-drawer a {
+      display: block;
+      padding: 10px 6px;
+      color: #e4ecf8;
+      font-weight: 600;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .search-bar-wrap {
+      display: none;
+      background: var(--navy);
+      padding: 10px 18px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .search-bar-wrap.open { display: block; }
+
+    .search-form {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      gap: 8px;
+    }
+
+    .search-form input {
+      flex: 1;
+      padding: 9px 14px;
+      border-radius: 6px;
+      border: none;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .search-form button {
+      padding: 9px 18px;
+      background: var(--red);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* ===== BREAKING NEWS TICKER ===== */
+    .breaking-wrap {
+      max-width: 1120px;
+      margin: 14px auto 10px;
+      padding: 0 16px;
+    }
+
+    .breaking-bar {
+      background: linear-gradient(90deg, var(--red-dark), var(--red));
+      color: #fff;
+      border-radius: 999px;
+      padding: 9px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .breaking-label {
+      font-weight: 900;
+      font-style: italic;
+      font-size: 14px;
+      letter-spacing: 0.6px;
+      white-space: nowrap;
+      padding-right: 14px;
+      border-right: 2px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .breaking-text {
+      flex: 1;
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .breaking-text:hover { text-decoration: underline; }
+
+    .breaking-close {
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 18px;
+      cursor: pointer;
+      line-height: 1;
+      opacity: 0.85;
+    }
+
+    /* ===== TRENDING TOPICS ===== */
+    .topics-wrap {
+      max-width: 1120px;
+      margin: 10px auto 14px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .scroll-arrow {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      cursor: pointer;
+      flex-shrink: 0;
+      font-weight: 700;
+    }
+
+    .topics-track {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding: 2px 0;
+    }
+
+    .topics-track::-webkit-scrollbar { display: none; }
+
+    .topic-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .topic-pill:hover {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+    }
+
+    /* ===== PAGE SHELL ===== */
+    .page-shell {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 0 16px 50px;
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+    }
+
+    .left-ad-rail {
+      display: none;
+      width: 165px;
+      flex-shrink: 0;
+      position: sticky;
+      top: 76px;
+    }
+
+    @media (min-width: 1280px) { .left-ad-rail { display: block; } }
+
+    .main-container { flex: 1; min-width: 0; }
+
+    /* ===== CUSTOM ADVERTISEMENT BLOCKS ===== */
+    .ad-wrapper { margin-bottom: 18px; }
+
+    .ad-caption {
+      text-align: center;
+      font-size: 10px;
+      letter-spacing: 1px;
+      color: #7c8798;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .ad-box {
+      background: #e9edf3;
+      border: 1.5px dashed #b9c3d4;
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .ad-box.ad-leaderboard { min-height: 170px; }
+    .ad-box.ad-rectangle { min-height: 260px; }
+    .ad-box.ad-skyscraper { min-height: 520px; }
+
+    .ad-empty-state {
+      text-align: center;
+      padding: 18px;
+      color: #6b7689;
+    }
+
+    .ad-empty-state strong {
+      display: block;
+      font-size: 13px;
+      color: #465266;
+      margin-bottom: 4px;
+    }
+
+    .ad-empty-state span { font-size: 11.5px; display: block; }
+
+    .ad-media-link { display: block; width: 100%; height: 100%; }
+
+    .ad-box img,
+    .ad-box video {
+      width: 100%;
+      height: 100%;
+      max-height: 320px;
+      object-fit: cover;
+    }
+
+    .ad-box.ad-skyscraper img,
+    .ad-box.ad-skyscraper video { max-height: 560px; }
+
+    /* ===== 3-COLUMN HOME GRID ===== */
+    .home-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    @media (min-width: 768px) {
+      .home-grid { grid-template-columns: 1.45fr 1fr; }
+    }
+
+    @media (min-width: 1080px) {
+      .home-grid { grid-template-columns: 1.5fr 1fr 310px; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .lead-card { padding: 18px; }
+
+    .cat-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      padding: 3px 9px;
+      border-radius: 4px;
+      background: #edf2ff;
+      color: var(--navy);
+      margin-bottom: 10px;
+    }
+
+    .cat-badge.politics { background: #feeceb; color: var(--red); }
+    .cat-badge.city { background: #e6f4ea; color: #137333; }
+
+    .lead-headline {
+      font-family: var(--font-serif);
+      font-size: 25px;
+      line-height: 1.3;
+      font-weight: 900;
+      margin-bottom: 10px;
+      color: var(--text-main);
+    }
+
+    .lead-headline:hover { color: var(--red); }
+
+    .meta-line {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .lead-img-wrap {
+      border-radius: 6px;
+      overflow: hidden;
+      margin-bottom: 12px;
+      aspect-ratio: 16 / 9;
+      background: #dce3ee;
+      display: block;
+    }
+
+    .lead-img-wrap img { width: 100%; height: 100%; object-fit: cover; }
+    .lead-summary { font-size: 14.5px; color: var(--text-muted); }
+
+    .superfast-panel { padding: 14px; }
+
+    .panel-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid var(--red);
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+
+    .panel-heading h2 {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--red);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .panel-heading span { font-size: 11px; color: var(--text-muted); }
+
+    .compact-item {
+      display: flex;
+      gap: 12px;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--border);
+      align-items: flex-start;
+    }
+
+    .compact-item:last-child { border-bottom: none; padding-bottom: 2px; }
+
+    .compact-thumb {
+      width: 96px;
+      height: 66px;
+      border-radius: 5px;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: #e2e8f0;
+    }
+
+    .compact-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+    .compact-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      line-height: 1.38;
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .compact-title:hover { color: var(--red); }
+    .compact-meta { font-size: 11px; color: var(--text-muted); }
+
+    .section-block { margin-top: 28px; }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      border-bottom: 2px solid var(--navy);
+      padding-bottom: 8px;
+    }
+
+    .section-header h2 {
+      font-family: var(--font-serif);
+      font-size: 20px;
+      color: var(--navy-dark);
+    }
+
+    .section-header a { font-size: 13px; font-weight: 700; color: var(--red); }
+
+    .news-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 18px;
+    }
+
+    .news-card { display: flex; flex-direction: column; }
+
+    .news-card-img {
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+      background: #dce3ee;
+    }
+
+    .news-card-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.3s;
+    }
+
+    .news-card:hover .news-card-img img { transform: scale(1.03); }
+
+    .news-card-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .news-card-title {
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.35;
+      margin-bottom: 8px;
+    }
+
+    .news-card-title:hover { color: var(--red); }
+
+    .news-card-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      flex: 1;
+    }
+
+    .sidebar-widget { padding: 14px; margin-bottom: 18px; }
+
+    .widget-list li {
+      list-style: none;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .widget-list li:last-child { border-bottom: none; }
+
+    .rank-num {
+      background: var(--navy);
+      color: #fff;
+      width: 22px;
+      height: 22px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* ===== FLOATING TOP 10 NEWS TAB & DRAWER ===== */
+    .top10-float-btn {
+      position: fixed;
+      right: 0;
+      top: 48%;
+      transform: translateY(-50%);
+      background: #1d1f24;
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-right: none;
+      border-radius: 8px 0 0 8px;
+      padding: 12px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      text-align: center;
+      cursor: pointer;
+      z-index: 850;
+      box-shadow: -3px 4px 12px rgba(0, 0, 0, 0.25);
+      line-height: 1.3;
+    }
+
+    .top10-float-btn:hover { background: var(--red); }
+
+    .drawer-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 24, 52, 0.55);
+      z-index: 950;
+    }
+
+    .drawer-backdrop.open { display: block; }
+
+    .top10-drawer {
+      position: fixed;
+      top: 0;
+      right: -380px;
+      width: 100%;
+      max-width: 360px;
+      height: 100vh;
+      background: var(--surface);
+      z-index: 960;
+      box-shadow: -6px 0 24px rgba(0, 0, 0, 0.2);
+      transition: right 0.28s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .top10-drawer.open { right: 0; }
+
+    .drawer-header {
+      background: var(--navy-dark);
+      color: #fff;
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .drawer-body { padding: 16px; overflow-y: auto; flex: 1; }
+
+    /* ===== INTERACTIVE CALENDAR POPUP MODAL ===== */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 24, 52, 0.65);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .calendar-modal {
+      background: var(--surface);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 400px;
+      overflow: hidden;
+      box-shadow: var(--shadow-md);
+    }
+
+    .cal-header {
+      background: var(--navy-dark);
+      color: #fff;
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .cal-header h3 { font-size: 16px; }
+
+    .cal-close {
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 22px;
+      cursor: pointer;
+    }
+
+    .cal-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px 8px;
+    }
+
+    .cal-nav-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .cal-month-label { font-weight: 800; font-size: 15px; color: var(--navy-dark); }
+
+    .cal-weekdays, .cal-days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      padding: 0 14px;
+      text-align: center;
+    }
+
+    .cal-weekdays div {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding: 8px 0;
+    }
+
+    .cal-days { padding-bottom: 16px; gap: 4px; }
+
+    .cal-day-btn {
+      position: relative;
+      border: 1px solid transparent;
+      background: transparent;
+      border-radius: 8px;
+      padding: 9px 4px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text-main);
+    }
+
+    .cal-day-btn:hover { background: #edf2ff; border-color: #c2d4ff; }
+
+    .cal-day-btn.has-news::after {
+      content: '';
+      width: 5px;
+      height: 5px;
+      background: var(--red);
+      border-radius: 50%;
+      position: absolute;
+      bottom: 3px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .cal-day-btn.selected { background: var(--navy); color: #fff; }
+    .cal-day-btn.selected.has-news::after { background: #ff8a8a; }
+
+    .cal-footer-note {
+      background: var(--bg);
+      padding: 10px 16px;
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot-legend {
+      width: 7px;
+      height: 7px;
+      background: var(--red);
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* ===== SUBPAGES ===== */
+    .page-banner {
+      background: linear-gradient(135deg, var(--navy-dark), var(--navy));
+      color: #fff;
+      padding: 24px 22px;
+      border-radius: var(--radius);
+      margin-bottom: 20px;
+    }
+
+    .page-banner h1 {
+      font-family: var(--font-serif);
+      font-size: 26px;
+      margin-bottom: 6px;
+    }
+
+    .page-banner p { color: #c7d5ec; font-size: 14px; }
+
+    .article-layout, .archive-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 22px;
+    }
+
+    @media (min-width: 960px) {
+      .article-layout, .archive-layout { grid-template-columns: 2fr 320px; }
+    }
+
+    .article-main { padding: 24px; }
+
+    .article-main h1 {
+      font-family: var(--font-serif);
+      font-size: 30px;
+      line-height: 1.28;
+      margin-bottom: 12px;
+    }
+
+    .article-hero-img {
+      border-radius: 8px;
+      overflow: hidden;
+      margin: 16px 0 20px;
+      max-height: 440px;
+    }
+
+    .article-hero-img img { width: 100%; height: 100%; object-fit: cover; }
+
+    .article-content p {
+      margin-bottom: 16px;
+      font-size: 16px;
+      line-height: 1.75;
+      color: var(--text-main);
+    }
+
+    .date-chip-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+
+    .date-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .date-chip.active { background: var(--red); color: #fff; border-color: var(--red); }
+
+    /* ===== ADMIN LOGIN & DASHBOARD ===== */
+    .login-shell {
+      max-width: 440px;
+      margin: 34px auto;
+      padding: 28px;
+    }
+
+    .login-head {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .login-head h1 {
+      font-family: var(--font-serif);
+      font-size: 22px;
+      color: var(--navy-dark);
+      margin-top: 10px;
+    }
+
+    .login-hint {
+      margin-top: 16px;
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 11px 13px;
+      font-size: 12px;
+      color: #334155;
+    }
+
+    .admin-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .admin-tab-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+
+    .admin-tab-btn.active {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+    }
+
+    .admin-grid { display: grid; grid-template-columns: 1fr; gap: 22px; }
+    @media (min-width: 960px) { .admin-grid { grid-template-columns: 1.15fr 1fr; } }
+
+    .admin-card { padding: 20px; }
+
+    .admin-card h2 {
+      font-size: 18px;
+      margin-bottom: 14px;
+      color: var(--navy-dark);
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .form-group { margin-bottom: 13px; }
+
+    .form-group label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 5px;
+      color: #364152;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 14px;
+      background: #fff;
+    }
+
+    .color-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .color-field {
+      border: 1px solid var(--border);
+      padding: 10px;
+      border-radius: 6px;
+      background: #fafbfc;
+    }
+
+    .color-field label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .color-field input[type="color"] {
+      width: 100%;
+      height: 36px;
+      border: none;
+      background: none;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--navy);
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 6px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover { background: var(--navy-dark); }
+
+    .btn-secondary {
+      background: #475569;
+      color: #fff;
+      border: none;
+      padding: 7px 12px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-danger {
+      background: var(--red);
+      color: #fff;
+      border: none;
+      padding: 6px 11px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--navy);
+      border: 1px solid var(--navy);
+      padding: 9px 15px;
+      border-radius: 6px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .preset-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .preset-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      display: inline-block;
+      border: 1px solid rgba(0, 0, 0, 0.2);
+    }
+
+    /* ===== TOAST NOTIFICATION ===== */
+    .toast-banner {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: var(--navy-dark);
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+      box-shadow: var(--shadow-md);
+      z-index: 1200;
+      opacity: 0;
+      transform: translateY(16px);
+      pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s;
+      border-left: 4px solid var(--accent-orange);
+    }
+
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .site-footer {
+      background: var(--navy-dark);
+      color: #c5d1e6;
+      padding: 34px 18px;
+      margin-top: 30px;
+    }
+
+    .footer-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .footer-links { display: flex; flex-wrap: wrap; gap: 18px; font-size: 13.5px; }
+    .footer-links a:hover { color: #fff; }
+  </style>
+</head>
+<body>
+  <!-- HEADER -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-left">
+        <button class="hamburger-btn" id="mobileMenuBtn" aria-label="Menu">&#9776;</button>
+        <a href="#home" class="brand-logo">
+          <span class="brand-badge" id="brandBadgeText">RUSHICHAR</span>
+          <span class="brand-sub" id="brandSubText">City &amp; Politics</span>
+        </a>
+        <nav class="main-nav" id="mainNav">
+          <a href="#home" data-route="home">Home</a>
+          <a href="#city" data-route="city">City Happenings</a>
+          <a href="#politics" data-route="politics">Politics</a>
+          <a href="#archive" data-route="archive">Date Archive</a>
+          <a href="#admin" data-route="admin">Admin Panel</a>
+        </nav>
+      </div>
+      <div class="header-right">
+        <span class="edition-pill" id="editionPillText">&#127961; City Edition</span>
+        <button class="icon-btn calendar-trigger" id="openCalendarBtn" title="Pick a Day to View News">
+          &#128197; <span>News Calendar</span>
+        </button>
+        <button class="icon-btn" id="toggleSearchBtn" title="Search News">&#128269;</button>
+        <span class="live-badge"><span class="live-dot"></span> DAILY</span>
+      </div>
+    </div>
+
+    <div class="mobile-drawer" id="mobileDrawer">
+      <a href="#home">Home</a>
+      <a href="#city">City Happenings</a>
+      <a href="#politics">Politics</a>
+      <a href="#archive">Date Archive (Calendar)</a>
+      <a href="#admin">Admin Panel (Login)</a>
+    </div>
+
+    <div class="search-bar-wrap" id="searchBarWrap">
+      <form class="search-form" id="globalSearchForm">
+        <input type="text" id="globalSearchInput" placeholder="Search city news, politics, wards, or topics...">
+        <button type="submit">Search</button>
+      </form>
+    </div>
+  </header>
+
+  <!-- BREAKING NEWS BAR -->
+  <div id="breaking-mount"></div>
+
+  <!-- TRENDING TOPICS PILLS -->
+  <div id="topics-mount"></div>
+
+  <!-- MAIN PAGE VIEWPORT -->
+  <div id="app-viewport"></div>
+
+  <!-- FLOATING TOP 10 NEWS TAB & DRAWER -->
+  <button class="top10-float-btn" id="openTop10Btn">
+    &#128240;<br>TOP 10<br>NEWS
+  </button>
+
+  <div class="drawer-backdrop" id="top10Backdrop"></div>
+  <aside class="top10-drawer" id="top10Drawer">
+    <div class="drawer-header">
+      <h3>Top 10 City &amp; Politics</h3>
+      <button class="cal-close" id="closeTop10Btn">&times;</button>
+    </div>
+    <div class="drawer-body">
+      <ul class="widget-list" id="top10DrawerList"></ul>
+    </div>
+  </aside>
+
+  <!-- INTERACTIVE CALENDAR POPUP MODAL -->
+  <div class="modal-overlay" id="calendarModal">
+    <div class="calendar-modal">
+      <div class="cal-header">
+        <h3>&#128197; Choose a Day's News</h3>
+        <button class="cal-close" id="closeCalendarBtn">&times;</button>
+      </div>
+      <div class="cal-controls">
+        <button class="cal-nav-btn" id="calPrevMonth">&lsaquo;</button>
+        <span class="cal-month-label" id="calMonthLabel"></span>
+        <button class="cal-nav-btn" id="calNextMonth">&rsaquo;</button>
+      </div>
+      <div class="cal-weekdays">
+        <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+      </div>
+      <div class="cal-days" id="calDaysGrid"></div>
+      <div class="cal-footer-note">
+        <span class="dot-legend"></span>
+        <span>Red dot indicates days with published news. Click any date to view that day's stories.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div class="toast-banner" id="toastBanner"></div>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <strong style="color:#fff;font-size:18px;" id="footerBrandText">RUSHICHAR</strong>
+        <p style="font-size:13px;margin-top:6px;">Daily City Happenings, Civic Affairs &amp; Politics Portal.</p>
+      </div>
+      <div class="footer-links">
+        <a href="#home">Home</a>
+        <a href="#city">City Happenings</a>
+        <a href="#politics">Politics</a>
+        <a href="#archive">Calendar Archive</a>
+        <a href="#admin">Admin Panel</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // ===== SAFE STORAGE WRAPPER (WORKS EVEN IN SANDBOXED PREVIEW IFRAMES) =====
+    const memoryLocal = {};
+    const memorySession = {};
+    const safeStorage = {
+      getLocal(key) {
+        try { return window.localStorage.getItem(key); } catch (e) { return memoryLocal[key] || null; }
+      },
+      setLocal(key, val) {
+        memoryLocal[key] = val;
+        try { window.localStorage.setItem(key, val); } catch (e) {}
+      },
+      removeLocal(key) {
+        delete memoryLocal[key];
+        try { window.localStorage.removeItem(key); } catch (e) {}
+      },
+      getSession(key) {
+        try { return window.sessionStorage.getItem(key); } catch (e) { return memorySession[key] || null; }
+      },
+      setSession(key, val) {
+        memorySession[key] = val;
+        try { window.sessionStorage.setItem(key, val); } catch (e) {}
+      },
+      removeSession(key) {
+        delete memorySession[key];
+        try { window.sessionStorage.removeItem(key); } catch (e) {}
+      }
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById('toastBanner');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove('show'), 3200);
+    }
+
+    // ===== EDITORIAL VECTOR GRAPHIC HELPER =====
+    function makeEditorialGraphic(title, bgStart, bgEnd, tag) {
+      const safeTitle = String(title).replace(/[<>&"']/g, '');
+      const svg = `
+      <svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450">
+        <defs>
+          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${bgStart}"/>
+            <stop offset="100%" stop-color="${bgEnd}"/>
+          </linearGradient>
+        </defs>
+        <rect width="800" height="450" fill="url(#g)"/>
+        <circle cx="690" cy="90" r="140" fill="rgba(255,255,255,0.06)"/>
+        <circle cx="110" cy="390" r="110" fill="rgba(255,255,255,0.05)"/>
+        <rect x="44" y="42" width="170" height="32" rx="4" fill="#cc0000"/>
+        <text x="129" y="63" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="14" font-weight="bold">${tag}</text>
+        <text x="44" y="210" fill="#ffffff" font-family="Georgia, serif" font-size="30" font-weight="bold">${safeTitle.slice(0, 34)}</text>
+        <text x="44" y="252" fill="#dbe6f7" font-family="Georgia, serif" font-size="26" font-weight="bold">${safeTitle.slice(34, 68)}</text>
+        <text x="44" y="405" fill="rgba(255,255,255,0.75)" font-family="Arial, sans-serif" font-size="15" font-weight="bold">RUSHICHAR DAILY CITY &amp; POLITICS DESK</text>
+      </svg>`;
+      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+    }
+
+    // ===== DEFAULT DATA, THEME, ADS & ADMIN ACCOUNTS =====
+    const RUSHICHAR_DEFAULT_DATA = {
+      theme: {
+        siteName: "RUSHICHAR",
+        tagline: "City & Politics",
+        editionText: "City Edition",
+        navyDark: "#091834",
+        navy: "#0e244d",
+        red: "#cc0000",
+        redDark: "#9e0000",
+        accentOrange: "#ff5722",
+        bg: "#f4f6f9",
+        surface: "#ffffff",
+        textMain: "#18202c",
+        fontPreset: "editorial"
+      },
+      accounts: [
+        { id: "admin", role: "Chief Admin (Full Control)", password: "Rushichar@2026" },
+        { id: "citydesk", role: "City Happenings Editor", password: "City@2026" },
+        { id: "politicsdesk", role: "Politics Bureau Editor", password: "Politics@2026" }
+      ],
+      trendingTags: [
+        "City Council", "Metro Phase 2", "State Assembly", "Smart Water Grid",
+        "Traffic Advisory", "Civic Budget", "Municipal Polls", "Clean Air Drive", "Mayor's Briefing"
+      ],
+      breakingNews: [
+        {
+          id: "brk-1",
+          text: "City Municipal Corporation approves Rs 420 Crore Smart Drainage & Monsoon Upgrade ahead of Council Session",
+          articleId: "art-101"
+        },
+        {
+          id: "brk-2",
+          text: "Opposition & Ruling coalition clash over Urban Transport Fare Revision during heated Assembly debate",
+          articleId: "art-102"
+        }
+      ],
+      ads: {
+        topBanner: { label: "Top Leaderboard Ad (970x180)", type: "empty", mediaUrl: "", linkUrl: "#" },
+        sidebarBox: { label: "Sidebar Square Ad (300x260)", type: "empty", mediaUrl: "", linkUrl: "#" },
+        leftSkyscraper: { label: "Left Rail Skyscraper Ad (160x540)", type: "empty", mediaUrl: "", linkUrl: "#" }
+      },
+      articles: [
+        {
+          id: "art-101",
+          title: "City Council Clears Rs 420 Crore Infrastructure Package; New Metro Feeder Routes Announced",
+          category: "Politics",
+          date: "2026-12-06",
+          time: "09:45 AM",
+          author: "Rushichar Political Bureau",
+          featured: true,
+          tags: ["City Council", "Metro Phase 2", "Civic Budget"],
+          image: makeEditorialGraphic("City Council Clears Rs 420 Crore Infra Package", "#091834", "#1b3a6f", "POLITICS LEAD"),
+          summary: "After a four-hour special session, corporators across party lines backed key funding for storm-water lines, electric feeder buses, and smart street lighting.",
+          content: [
+            "In a landmark morning session at the Civic Headquarters, the City Municipal Council passed the Rs 420 crore supplementary infrastructure resolution with a decisive majority.",
+            "The Mayor stated that 45% of the funds are earmarked for upgrading arterial roads and connecting outer residential wards with Metro Phase-2 stations via zero-emission feeder shuttles.",
+            "Opposition floor leaders demanded an independent quarterly audit committee to track contractor timelines and ensure zero cost overruns before the next financial quarter."
+          ]
+        },
+        {
+          id: "art-102",
+          title: "Assembly Winter Session: Heated Debate Over Urban Transit Fares & Property Tax Rebate",
+          category: "Politics",
+          date: "2026-12-06",
+          time: "08:30 AM",
+          author: "Ananya Verma",
+          featured: false,
+          tags: ["State Assembly", "Municipal Polls"],
+          image: makeEditorialGraphic("Heated Assembly Debate Over Transit Fares", "#540b0e", "#9e2a2b", "STATE POLITICS"),
+          summary: "Lawmakers traded sharp remarks over proposed commuter pass subsidies for students and senior citizens across metropolitan zones.",
+          content: [
+            "Proceedings in the State Assembly adjourned briefly twice today as urban MLAs pressed the Transport Minister to roll back peak-hour bus fare surcharges.",
+            "The Urban Development Department assured the house that a revised student pass subsidy and a 10% rebate for solar-equipped residential societies will be tabled by Friday."
+          ]
+        },
+        {
+          id: "art-103",
+          title: "Central Ring Road Flyover Opens Early; Commute Time Drops by 25 Minutes",
+          category: "City",
+          date: "2026-12-06",
+          time: "07:50 AM",
+          author: "Rohan Kulkarni",
+          featured: false,
+          tags: ["Traffic Advisory", "Metro Phase 2"],
+          image: makeEditorialGraphic("Central Ring Road Flyover Opens to Traffic", "#0f3d3e", "#1e6f5c", "CITY HAPPENINGS"),
+          summary: "Traffic police deployed automated signal syncing along the four-lane corridor to ease morning office rush.",
+          content: [
+            "Commuters heading toward the IT & Commercial district experienced noticeably smoother movement today as the 2.4-km Central Ring Road flyover opened ahead of schedule.",
+            "Traffic police officials confirmed that AI-assisted adaptive traffic lights at the three junction exits have already cut peak congestion delays by nearly 25 minutes."
+          ]
+        },
+        {
+          id: "art-104",
+          title: "Smart Water Grid Sensors Installed Across 18 Wards to Cut Pipeline Leakage",
+          category: "City",
+          date: "2026-12-06",
+          time: "06:40 AM",
+          author: "City Civic Desk",
+          featured: false,
+          tags: ["Smart Water Grid", "Clean Air Drive"],
+          image: makeEditorialGraphic("Smart Water Sensors Installed Across 18 Wards", "#102a43", "#243b53", "CIVIC UPDATE"),
+          summary: "Acoustic pressure monitors will alert engineers to underground leaks within minutes, saving an estimated 14 million liters weekly.",
+          content: [
+            "The Water Supply Board completed phase one of its Smart Grid upgrade overnight, connecting 18 high-density wards to a central telemetry dashboard.",
+            "Citizens can also check scheduled ward-wise supply timings directly through the municipal helpline portal."
+          ]
+        },
+        {
+          id: "art-105",
+          title: "Civic Administration Launches Weekend Clean Air & Electric Auto Conversion Camp",
+          category: "City",
+          date: "2026-12-05",
+          time: "06:15 PM",
+          author: "Meera Nair",
+          featured: true,
+          tags: ["Clean Air Drive", "Traffic Advisory"],
+          image: makeEditorialGraphic("Clean Air & Electric Auto Conversion Camp", "#1b4332", "#2d6a4f", "DEC 5 EDITION"),
+          summary: "Over 600 commercial three-wheeler owners applied for low-interest green vehicle subsidies at the Civic Ground camp.",
+          content: [
+            "To bring down winter particulate levels along major junctions, the District Transport Office partnered with local banks to fast-track electric auto financing.",
+            "Officials announced four new fast-charging hubs near major railway and bus terminals by the end of the month."
+          ]
+        },
+        {
+          id: "art-106",
+          title: "Mayor's Briefing: Ward-Level Public Grievance Hearings Move to Bi-Weekly Schedule",
+          category: "Politics",
+          date: "2026-12-05",
+          time: "03:10 PM",
+          author: "Rushichar Political Bureau",
+          featured: false,
+          tags: ["Mayor's Briefing", "City Council"],
+          image: makeEditorialGraphic("Ward-Level Public Hearings Go Bi-Weekly", "#2b193d", "#482673", "CIVIC POLITICS"),
+          summary: "Residents can now submit drainage, streetlight, and zoning complaints directly to zonal commissioners every Tuesday and Friday.",
+          content: [
+            "Addressing reporters at City Hall, the Mayor unveiled an open accountability charter requiring zonal officers to resolve verified civic complaints within 72 hours.",
+            "Political observers view the move as a strong outreach push ahead of upcoming municipal ward bye-elections."
+          ]
+        },
+        {
+          id: "art-107",
+          title: "Old Market Heritage Walk & Night Bazaar Approved for Every Saturday Evening",
+          category: "City",
+          date: "2026-12-04",
+          time: "05:20 PM",
+          author: "City Culture Desk",
+          featured: true,
+          tags: ["Civic Budget", "Mayor's Briefing"],
+          image: makeEditorialGraphic("Old Market Heritage Walk & Night Bazaar", "#4a2511", "#8c4a1c", "DEC 4 EDITION"),
+          summary: "Pedestrian-only zones with local artisans, street food hygiene stalls, and acoustic performances will begin this weekend.",
+          content: [
+            "The Cultural Heritage Committee and local traders' association finalized the layout for the vehicle-free Old Market Night Bazaar.",
+            "Dedicated parking shuttles will operate from the Stadium Ground from 5 PM to 11 PM."
+          ]
+        },
+        {
+          id: "art-108",
+          title: "All-Party Committee Formed to Review City Master Plan 2035 Zoning Draft",
+          category: "Politics",
+          date: "2026-12-03",
+          time: "01:45 PM",
+          author: "Political Desk",
+          featured: true,
+          tags: ["State Assembly", "City Council"],
+          image: makeEditorialGraphic("All-Party Panel Reviews City Master Plan 2035", "#0b2545", "#134074", "DEC 3 EDITION"),
+          summary: "The 12-member panel will gather citizen objections on green-belt preservation and affordable housing zones for 30 days.",
+          content: [
+            "Following feedback from resident welfare associations, the Urban Planning Ministry constituted an all-party review panel to examine Floor Area Ratio proposals in the draft Master Plan 2035."
+          ]
+        }
+      ]
+    };
+
+    (function () {
+      const STORAGE_KEYS = {
+        articles: 'rushichar_articles_v2',
+        ads: 'rushichar_ads_v2',
+        breaking: 'rushichar_breaking_v2',
+        tags: 'rushichar_tags_v2',
+        theme: 'rushichar_theme_v2',
+        accounts: 'rushichar_accounts_v2',
+        session: 'rushichar_admin_session_v2'
+      };
+
+      let breakingTimer = null;
+      let breakingDismissed = false;
+      let currentAdminTab = 'news';
+      let editingArticleId = null;
+      let currentHash = window.location.hash || '#home';
+
+      function readJson(key, fallback) {
+        try {
+          const raw = safeStorage.getLocal(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function getStoreData() {
+        let articles = readJson(STORAGE_KEYS.articles, RUSHICHAR_DEFAULT_DATA.articles);
+        const ads = readJson(STORAGE_KEYS.ads, RUSHICHAR_DEFAULT_DATA.ads);
+        const breakingNews = readJson(STORAGE_KEYS.breaking, RUSHICHAR_DEFAULT_DATA.breakingNews);
+        const trendingTags = readJson(STORAGE_KEYS.tags, RUSHICHAR_DEFAULT_DATA.trendingTags);
+        const theme = { ...RUSHICHAR_DEFAULT_DATA.theme, ...readJson(STORAGE_KEYS.theme, {}) };
+        const accounts = readJson(STORAGE_KEYS.accounts, RUSHICHAR_DEFAULT_DATA.accounts);
+
+        articles = [...articles].sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')));
+        return { articles, ads, breakingNews, trendingTags, theme, accounts };
+      }
+
+      function navigateTo(hashStr) {
+        currentHash = hashStr.startsWith('#') ? hashStr : '#' + hashStr;
+        try { window.location.hash = currentHash; } catch (e) {}
+        renderRoute();
+      }
+
+      function applyThemeToDocument() {
+        const { theme } = getStoreData();
+        const root = document.documentElement.style;
+        root.setProperty('--navy-dark', theme.navyDark);
+        root.setProperty('--navy', theme.navy);
+        root.setProperty('--red', theme.red);
+        root.setProperty('--red-dark', theme.redDark);
+        root.setProperty('--accent-orange', theme.accentOrange);
+        root.setProperty('--bg', theme.bg);
+        root.setProperty('--surface', theme.surface);
+        root.setProperty('--text-main', theme.textMain);
+
+        if (theme.fontPreset === 'modern') {
+          root.setProperty('--font-sans', "'Poppins', 'Inter', sans-serif");
+          root.setProperty('--font-serif', "'Poppins', 'Inter', sans-serif");
+        } else {
+          root.setProperty('--font-sans', "'Inter', system-ui, sans-serif");
+          root.setProperty('--font-serif', "'Merriweather', Georgia, serif");
+        }
+
+        document.getElementById('brandBadgeText').textContent = theme.siteName || 'RUSHICHAR';
+        document.getElementById('footerBrandText').textContent = theme.siteName || 'RUSHICHAR';
+        document.getElementById('brandSubText').textContent = theme.tagline || 'City & Politics';
+        document.getElementById('editionPillText').innerHTML = `&#127961; ${escapeHtml(theme.editionText || 'City Edition')}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function formatReadableDate(iso) {
+        if (!iso) return '';
+        const [y, m, d] = iso.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        return dt.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+      }
+
+      function parseHashRoute() {
+        const raw = (currentHash || '#home').slice(1);
+        const [routePart, queryPart] = raw.split('?');
+        return { route: routePart || 'home', params: new URLSearchParams(queryPart || '') };
+      }
+
+      function renderAdMarkup(slotKey, sizeClass) {
+        const { ads } = getStoreData();
+        const ad = ads[slotKey] || { type: 'empty' };
+        let inner = '';
+        if (ad.type === 'image' && ad.mediaUrl) {
+          const img = `<img src="${escapeHtml(ad.mediaUrl)}" alt="Advertisement">`;
+          inner = ad.linkUrl && ad.linkUrl !== '#'
+            ? `<a class="ad-media-link" href="${escapeHtml(ad.linkUrl)}" target="_blank" rel="noopener">${img}</a>`
+            : img;
+        } else if (ad.type === 'video' && ad.mediaUrl) {
+          inner = `<video src="${escapeHtml(ad.mediaUrl)}" controls autoplay muted loop playsinline></video>`;
+        } else {
+          inner = `
+            <div class="ad-empty-state">
+              <strong>Custom Ad Space (Empty)</strong>
+              <span>Ready for Image or Video Ad &bull; Upload in Admin Panel</span>
+            </div>`;
+        }
+        return `
+          <div class="ad-wrapper">
+            <div class="ad-caption">ADVERTISEMENT</div>
+            <div class="ad-box ${sizeClass}">${inner}</div>
+          </div>
+        `;
+      }
+
+      function renderNewsCard(a) {
+        const badgeClass = a.category.toLowerCase() === 'politics' ? 'politics' : 'city';
+        return `
+          <article class="card news-card">
+            <a href="#article?id=${encodeURIComponent(a.id)}" class="news-card-img">
+              <img src="${escapeHtml(a.image)}" alt="${escapeHtml(a.title)}">
+            </a>
+            <div class="news-card-body">
+              <span class="cat-badge ${badgeClass}">${escapeHtml(a.category)}</span>
+              <a href="#article?id=${encodeURIComponent(a.id)}" class="news-card-title">${escapeHtml(a.title)}</a>
+              <p class="news-card-desc">${escapeHtml(a.summary)}</p>
+              <div class="meta-line" style="margin-bottom:0;">
+                <span>${formatReadableDate(a.date)}</span>
+                <span>${escapeHtml(a.time || '')}</span>
+              </div>
+            </div>
+          </article>
+        `;
+      }
+
+      function renderBreakingAndTopics(showTopics) {
+        const { breakingNews, trendingTags } = getStoreData();
+        const brkMount = document.getElementById('breaking-mount');
+
+        if (breakingTimer) {
+          clearInterval(breakingTimer);
+          breakingTimer = null;
+        }
+
+        if (!breakingDismissed && breakingNews.length > 0) {
+          const first = breakingNews[0];
+          const href = first.articleId ? `#article?id=${encodeURIComponent(first.articleId)}` : '#home';
+          brkMount.innerHTML = `
+            <div class="breaking-wrap">
+              <div class="breaking-bar">
+                <span class="breaking-label">BREAKING NEWS</span>
+                <a class="breaking-text" id="breakingTickerLink" href="${href}">${escapeHtml(first.text)}</a>
+                <button class="breaking-close" id="closeBreakingBtn" title="Dismiss">&times;</button>
+              </div>
+            </div>
+          `;
+          document.getElementById('closeBreakingBtn').onclick = () => {
+            breakingDismissed = true;
+            brkMount.innerHTML = '';
+          };
+          if (breakingNews.length > 1) {
+            let idx = 0;
+            breakingTimer = setInterval(() => {
+              idx = (idx + 1) % breakingNews.length;
+              const link = document.getElementById('breakingTickerLink');
+              if (link) {
+                link.textContent = breakingNews[idx].text;
+                link.href = breakingNews[idx].articleId
+                  ? `#article?id=${encodeURIComponent(breakingNews[idx].articleId)}`
+                  : '#home';
+              }
+            }, 5000);
+          }
+        } else {
+          brkMount.innerHTML = '';
+        }
+
+        const topicsMount = document.getElementById('topics-mount');
+        if (showTopics) {
+          topicsMount.innerHTML = `
+            <div class="topics-wrap">
+              <button class="scroll-arrow" id="topicsLeftBtn">&#8249;</button>
+              <div class="topics-track" id="topicsTrack">
+                ${trendingTags.map(t => `<button class="topic-pill" data-tag="${escapeHtml(t)}">${escapeHtml(t)}</button>`).join('')}
+              </div>
+              <button class="scroll-arrow" id="topicsRightBtn">&#8250;</button>
+            </div>
+          `;
+          const track = document.getElementById('topicsTrack');
+          document.getElementById('topicsLeftBtn').onclick = () => track.scrollBy({ left: -200, behavior: 'smooth' });
+          document.getElementById('topicsRightBtn').onclick = () => track.scrollBy({ left: 200, behavior: 'smooth' });
+          track.querySelectorAll('.topic-pill').forEach(btn => {
+            btn.onclick = () => navigateTo(`#archive?q=${encodeURIComponent(btn.dataset.tag)}`);
+          });
+        } else {
+          topicsMount.innerHTML = '';
+        }
+      }
+
+      function refreshTop10Drawer() {
+        const { articles } = getStoreData();
+        document.getElementById('top10DrawerList').innerHTML = articles.slice(0, 10).map((a, i) => `
+          <li>
+            <span class="rank-num">${i + 1}</span>
+            <a href="#article?id=${encodeURIComponent(a.id)}">${escapeHtml(a.title)}</a>
+          </li>
+        `).join('');
+      }
+
+      function renderHomeView(viewport) {
+        const { articles } = getStoreData();
+        const lead = articles.find(a => a.featured) || articles[0];
+        const superfast = articles.filter(a => !lead || a.id !== lead.id).slice(0, 5);
+        const pol = articles.filter(a => a.category.toLowerCase() === 'politics').slice(0, 3);
+        const cty = articles.filter(a => a.category.toLowerCase() === 'city').slice(0, 3);
+        const leadBadge = lead && lead.category.toLowerCase() === 'politics' ? 'politics' : 'city';
+
+        viewport.innerHTML = `
+          <div class="page-shell">
+            <aside class="left-ad-rail">${renderAdMarkup('leftSkyscraper', 'ad-skyscraper')}</aside>
+            <main class="main-container">
+              ${renderAdMarkup('topBanner', 'ad-leaderboard')}
+
+              <section class="home-grid">
+                <div>
+                  ${lead ? `
+                    <article class="card lead-card">
+                      <span class="cat-badge ${leadBadge}">${escapeHtml(lead.category)} &bull; Lead Story</span>
+                      <a href="#article?id=${encodeURIComponent(lead.id)}">
+                        <h1 class="lead-headline">${escapeHtml(lead.title)}</h1>
+                      </a>
+                      <div class="meta-line">
+                        <span>By <strong>${escapeHtml(lead.author)}</strong></span>
+                        <span>${formatReadableDate(lead.date)} &bull; ${escapeHtml(lead.time || '')}</span>
+                      </div>
+                      <a href="#article?id=${encodeURIComponent(lead.id)}" class="lead-img-wrap">
+                        <img src="${escapeHtml(lead.image)}" alt="${escapeHtml(lead.title)}">
+                      </a>
+                      <p class="lead-summary">${escapeHtml(lead.summary)}</p>
+                    </article>
+                  ` : ''}
+                </div>
+
+                <div class="card superfast-panel">
+                  <div class="panel-heading">
+                    <h2>Superfast City</h2>
+                    <span>Latest Updates</span>
+                  </div>
+                  ${superfast.map(a => `
+                    <div class="compact-item">
+                      <a href="#article?id=${encodeURIComponent(a.id)}" class="compact-thumb">
+                        <img src="${escapeHtml(a.image)}" alt="">
+                      </a>
+                      <div>
+                        <a href="#article?id=${encodeURIComponent(a.id)}" class="compact-title">${escapeHtml(a.title)}</a>
+                        <div class="compact-meta">${escapeHtml(a.category)} &bull; ${formatReadableDate(a.date)}</div>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+
+                <aside>
+                  ${renderAdMarkup('sidebarBox', 'ad-rectangle')}
+                  <div class="card sidebar-widget">
+                    <div class="panel-heading">
+                      <h2>Top Briefs</h2>
+                      <span>Today</span>
+                    </div>
+                    <ul class="widget-list">
+                      ${articles.slice(0, 5).map((a, idx) => `
+                        <li>
+                          <span class="rank-num">${idx + 1}</span>
+                          <a href="#article?id=${encodeURIComponent(a.id)}">${escapeHtml(a.title)}</a>
+                        </li>
+                      `).join('')}
+                    </ul>
+                  </div>
+                </aside>
+              </section>
+
+              <section class="section-block">
+                <div class="section-header">
+                  <h2>City &amp; State Politics</h2>
+                  <a href="#politics">View All Politics &rarr;</a>
+                </div>
+                <div class="news-grid-3">${pol.map(renderNewsCard).join('')}</div>
+              </section>
+
+              <section class="section-block">
+                <div class="section-header">
+                  <h2>City Happenings &amp; Civic Affairs</h2>
+                  <a href="#city">View All City News &rarr;</a>
+                </div>
+                <div class="news-grid-3">${cty.map(renderNewsCard).join('')}</div>
+              </section>
+            </main>
+          </div>
+        `;
+      }
+
+      function renderCategoryView(viewport, categoryName, subtitle) {
+        const { articles } = getStoreData();
+        const filtered = articles.filter(a => a.category.toLowerCase() === categoryName.toLowerCase());
+        viewport.innerHTML = `
+          <div class="page-shell">
+            <aside class="left-ad-rail">${renderAdMarkup('leftSkyscraper', 'ad-skyscraper')}</aside>
+            <main class="main-container">
+              ${renderAdMarkup('topBanner', 'ad-leaderboard')}
+              <div class="page-banner">
+                <h1>${escapeHtml(categoryName === 'City' ? 'City Happenings' : 'City & Regional Politics')}</h1>
+                <p>${escapeHtml(subtitle)}</p>
+              </div>
+              <div class="archive-layout">
+                <div class="news-grid-3">
+                  ${filtered.length ? filtered.map(renderNewsCard).join('') : `<p>No stories yet in ${escapeHtml(categoryName)}.</p>`}
+                </div>
+                <aside>${renderAdMarkup('sidebarBox', 'ad-rectangle')}</aside>
+              </div>
+            </main>
+          </div>
+        `;
+      }
+
+      function renderArchiveView(viewport, params) {
+        const { articles } = getStoreData();
+        const query = params.get('q');
+        const uniqueDates = [...new Set(articles.map(a => a.date))].sort().reverse();
+        let selectedDate = params.get('date');
+        if (!selectedDate && !query && uniqueDates.length > 0) selectedDate = uniqueDates[0];
+
+        let results = [];
+        let headingText = '';
+        if (query) {
+          const qLow = query.toLowerCase();
+          results = articles.filter(a =>
+            a.title.toLowerCase().includes(qLow) ||
+            a.summary.toLowerCase().includes(qLow) ||
+            a.category.toLowerCase().includes(qLow) ||
+            (a.tags || []).some(t => t.toLowerCase().includes(qLow))
+          );
+          headingText = `Search Results for "${query}" (${results.length})`;
+        } else {
+          results = articles.filter(a => a.date === selectedDate);
+          headingText = `News for ${formatReadableDate(selectedDate)} (${results.length} Stories)`;
+        }
+
+        viewport.innerHTML = `
+          <div class="page-shell" style="padding-top:14px;">
+            <main class="main-container">
+              ${renderAdMarkup('topBanner', 'ad-leaderboard')}
+              <div class="page-banner" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;">
+                <div>
+                  <h1>Daily News Calendar Archive</h1>
+                  <p>Select any date to read the city happenings and political coverage from that exact day.</p>
+                </div>
+                <div style="display:flex;gap:10px;align-items:center;">
+                  <input type="date" id="archiveDateInput" value="${escapeHtml(selectedDate || '')}" style="padding:8px 12px;border-radius:6px;border:none;font-weight:600;">
+                  <button class="icon-btn calendar-trigger" id="archiveOpenCalBtn">Open Calendar</button>
+                </div>
+              </div>
+
+              <div class="date-chip-bar">
+                ${uniqueDates.map(d => `
+                  <button class="date-chip ${d === selectedDate && !query ? 'active' : ''}" data-date="${d}">
+                    ${formatReadableDate(d)}
+                  </button>
+                `).join('')}
+              </div>
+
+              <div class="archive-layout">
+                <div>
+                  <h2 style="margin-bottom:14px;font-family:var(--font-serif);">${escapeHtml(headingText)}</h2>
+                  <div class="news-grid-3">
+                    ${results.length ? results.map(renderNewsCard).join('') : `
+                      <div class="card" style="padding:24px;grid-column:1/-1;">
+                        <h3>No news published for this selection.</h3>
+                        <p style="margin:8px 0 14px;color:#5a6577;">Choose a red-dot date from the News Calendar or publish a story in the Admin Panel.</p>
+                        <button class="btn-primary" id="emptyCalBtn">Open News Calendar</button>
+                      </div>
+                    `}
+                  </div>
+                </div>
+                <aside>${renderAdMarkup('sidebarBox', 'ad-rectangle')}</aside>
+              </div>
+            </main>
+          </div>
+        `;
+
+        document.getElementById('archiveOpenCalBtn').onclick = () => document.getElementById('openCalendarBtn').click();
+        const emptyCalBtn = document.getElementById('emptyCalBtn');
+        if (emptyCalBtn) emptyCalBtn.onclick = () => document.getElementById('openCalendarBtn').click();
+
+        document.getElementById('archiveDateInput').onchange = (e) => {
+          if (e.target.value) navigateTo(`#archive?date=${e.target.value}`);
+        };
+        viewport.querySelectorAll('.date-chip').forEach(btn => {
+          btn.onclick = () => navigateTo(`#archive?date=${btn.dataset.date}`);
+        });
+      }
+
+      function renderArticleView(viewport, params) {
+        const { articles } = getStoreData();
+        const id = params.get('id');
+        const article = articles.find(a => a.id === id) || articles[0];
+        if (!article) return;
+
+        const badgeClass = article.category.toLowerCase() === 'politics' ? 'politics' : 'city';
+        const paragraphs = Array.isArray(article.content)
+          ? article.content
+          : String(article.content || '').split('\n').filter(Boolean);
+        const related = articles.filter(a => a.id !== article.id).slice(0, 5);
+
+        viewport.innerHTML = `
+          <div class="page-shell" style="padding-top:14px;">
+            <main class="main-container">
+              <div class="article-layout">
+                <article class="card article-main">
+                  <span class="cat-badge ${badgeClass}">${escapeHtml(article.category)}</span>
+                  <h1>${escapeHtml(article.title)}</h1>
+                  <div class="meta-line">
+                    <span>By <strong>${escapeHtml(article.author)}</strong></span>
+                    <span>Published: ${formatReadableDate(article.date)} ${escapeHtml(article.time || '')}</span>
+                  </div>
+                  <div class="article-hero-img">
+                    <img src="${escapeHtml(article.image)}" alt="${escapeHtml(article.title)}">
+                  </div>
+                  <p style="font-size:17px;font-weight:600;margin-bottom:16px;">${escapeHtml(article.summary)}</p>
+                  <div class="article-content">
+                    ${paragraphs.map(p => `<p>${escapeHtml(p)}</p>`).join('')}
+                  </div>
+                </article>
+
+                <aside>
+                  ${renderAdMarkup('sidebarBox', 'ad-rectangle')}
+                  <div class="card sidebar-widget">
+                    <div class="panel-heading">
+                      <h2>More from Rushichar</h2>
+                      <span>Recent</span>
+                    </div>
+                    <ul class="widget-list">
+                      ${related.map((a, idx) => `
+                        <li>
+                          <span class="rank-num">${idx + 1}</span>
+                          <a href="#article?id=${encodeURIComponent(a.id)}">${escapeHtml(a.title)}</a>
+                        </li>
+                      `).join('')}
+                    </ul>
+                  </div>
+                </aside>
+              </div>
+            </main>
+          </div>
+        `;
+      }
+
+      function readFileAsDataUrl(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      // ===== ADMIN LOGIN SCREEN (WITH DROPDOWN LOGIN ID LIST) =====
+      function renderAdminLogin(viewport) {
+        const { accounts, theme } = getStoreData();
+        viewport.innerHTML = `
+          <div class="page-shell" style="padding-top:16px;">
+            <main class="main-container">
+              <div class="card login-shell">
+                <div class="login-head">
+                  <span class="brand-badge">${escapeHtml(theme.siteName)}</span>
+                  <h1>Admin Panel Login</h1>
+                  <p style="font-size:13px;color:var(--text-muted);margin-top:4px;">Select your Login ID from the drop-down list and enter password to manage news, theme, colors &amp; ads.</p>
+                </div>
+
+                <form id="adminLoginForm">
+                  <div class="form-group">
+                    <label>Select Login ID</label>
+                    <select id="loginIdDropdown" required>
+                      ${accounts.map(acc => `
+                        <option value="${escapeHtml(acc.id)}">${escapeHtml(acc.id)} — ${escapeHtml(acc.role)}</option>
+                      `).join('')}
+                    </select>
+                  </div>
+
+                  <div class="form-group">
+                    <label>Password</label>
+                    <div style="display:flex;gap:8px;">
+                      <input type="password" id="loginPasswordInput" required placeholder="Enter password">
+                      <button type="button" class="btn-outline" id="togglePwdVis" style="padding:0 12px;">Show</button>
+                    </div>
+                  </div>
+
+                  <div id="loginErrorMsg" style="color:var(--red);font-size:13px;font-weight:700;margin-bottom:10px;display:none;"></div>
+
+                  <button type="submit" class="btn-primary" style="width:100%;">Login to Admin Panel</button>
+                </form>
+
+                <div class="login-hint">
+                  <strong>Default Accounts:</strong><br>
+                  &bull; <code>admin</code> / <code>Rushichar@2026</code><br>
+                  &bull; <code>citydesk</code> / <code>City@2026</code><br>
+                  &bull; <code>politicsdesk</code> / <code>Politics@2026</code>
+                </div>
+              </div>
+            </main>
+          </div>
+        `;
+
+        const pwdInput = document.getElementById('loginPasswordInput');
+        document.getElementById('togglePwdVis').onclick = (e) => {
+          const isPwd = pwdInput.type === 'password';
+          pwdInput.type = isPwd ? 'text' : 'password';
+          e.target.textContent = isPwd ? 'Hide' : 'Show';
+        };
+
+        document.getElementById('adminLoginForm').onsubmit = (e) => {
+          e.preventDefault();
+          const chosenId = document.getElementById('loginIdDropdown').value;
+          const enteredPwd = pwdInput.value;
+          const matched = accounts.find(a => a.id === chosenId && a.password === enteredPwd);
+
+          if (matched) {
+            safeStorage.setSession(STORAGE_KEYS.session, JSON.stringify({ id: matched.id, role: matched.role }));
+            showToast(`Welcome, ${matched.id}!`);
+            renderAdminView(viewport);
+          } else {
+            const err = document.getElementById('loginErrorMsg');
+            err.textContent = 'Invalid password for selected Login ID. Please try again.';
+            err.style.display = 'block';
+          }
+        };
+      }
+
+      // ===== FULL ADMIN DASHBOARD =====
+      function renderAdminView(viewport) {
+        const sessionRaw = safeStorage.getSession(STORAGE_KEYS.session);
+        if (!sessionRaw) {
+          renderAdminLogin(viewport);
+          return;
+        }
+        const sessionUser = JSON.parse(sessionRaw);
+        const { theme } = getStoreData();
+
+        viewport.innerHTML = `
+          <div class="page-shell" style="padding-top:20px;">
+            <main class="main-container">
+              <div class="page-banner" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;">
+                <div>
+                  <h1>${escapeHtml(theme.siteName)} Admin Control Center</h1>
+                  <p>Logged in as <strong>${escapeHtml(sessionUser.id)}</strong> (${escapeHtml(sessionUser.role)})</p>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:10px;">
+                  <button class="btn-outline" id="exportJsonBtn">Export Backup JSON</button>
+                  <label class="btn-outline" style="cursor:pointer;">
+                    Import Backup JSON
+                    <input type="file" id="importJsonInput" accept="application/json" style="display:none;">
+                  </label>
+                  <button class="btn-danger" id="resetDataBtn">Reset All Defaults</button>
+                  <button class="btn-secondary" id="adminLogoutBtn">Logout</button>
+                </div>
+              </div>
+
+              <div class="admin-tabs">
+                <button class="admin-tab-btn ${currentAdminTab === 'news' ? 'active' : ''}" data-tab="news">&#128240; News Manager (Add / Edit)</button>
+                <button class="admin-tab-btn ${currentAdminTab === 'theme' ? 'active' : ''}" data-tab="theme">&#127912; Theme, Colors &amp; Branding</button>
+                <button class="admin-tab-btn ${currentAdminTab === 'ads' ? 'active' : ''}" data-tab="ads">&#128226; Upload Advertisements</button>
+                <button class="admin-tab-btn ${currentAdminTab === 'controls' ? 'active' : ''}" data-tab="controls">&#9881; Ticker, Topics &amp; Logins</button>
+              </div>
+
+              <div id="adminTabContent"></div>
+            </main>
+          </div>
+        `;
+
+        document.getElementById('adminLogoutBtn').onclick = () => {
+          safeStorage.removeSession(STORAGE_KEYS.session);
+          showToast('Logged out of Admin Panel.');
+          renderAdminLogin(viewport);
+        };
+
+        document.getElementById('exportJsonBtn').onclick = () => {
+          const data = getStoreData();
+          const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'rushichar-full-backup.json';
+          a.click();
+          showToast('Backup JSON exported!');
+        };
+
+        document.getElementById('importJsonInput').onchange = async (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          try {
+            const parsed = JSON.parse(await file.text());
+            if (parsed.articles) safeStorage.setLocal(STORAGE_KEYS.articles, JSON.stringify(parsed.articles));
+            if (parsed.ads) safeStorage.setLocal(STORAGE_KEYS.ads, JSON.stringify(parsed.ads));
+            if (parsed.breakingNews) safeStorage.setLocal(STORAGE_KEYS.breaking, JSON.stringify(parsed.breakingNews));
+            if (parsed.trendingTags) safeStorage.setLocal(STORAGE_KEYS.tags, JSON.stringify(parsed.trendingTags));
+            if (parsed.theme) safeStorage.setLocal(STORAGE_KEYS.theme, JSON.stringify(parsed.theme));
+            if (parsed.accounts) safeStorage.setLocal(STORAGE_KEYS.accounts, JSON.stringify(parsed.accounts));
+            applyThemeToDocument();
+            renderBreakingAndTopics(false);
+            refreshTop10Drawer();
+            showToast('Backup imported successfully!');
+            renderAdminView(viewport);
+          } catch (err) {
+            showToast('Invalid backup JSON file.');
+          }
+        };
+
+        let resetArmed = false;
+        document.getElementById('resetDataBtn').onclick = (e) => {
+          if (!resetArmed) {
+            resetArmed = true;
+            e.target.textContent = 'Click Again to Confirm Reset';
+            setTimeout(() => {
+              resetArmed = false;
+              if (e.target) e.target.textContent = 'Reset All Defaults';
+            }, 4000);
+            return;
+          }
+          Object.values(STORAGE_KEYS).forEach(k => {
+            if (k !== STORAGE_KEYS.session) safeStorage.removeLocal(k);
+          });
+          applyThemeToDocument();
+          showToast('All data restored to defaults.');
+          renderAdminView(viewport);
+        };
+
+        viewport.querySelectorAll('.admin-tab-btn').forEach(btn => {
+          btn.onclick = () => {
+            currentAdminTab = btn.dataset.tab;
+            renderAdminView(viewport);
+          };
+        });
+
+        const tabMount = document.getElementById('adminTabContent');
+        if (currentAdminTab === 'news') renderAdminNewsTab(tabMount);
+        if (currentAdminTab === 'theme') renderAdminThemeTab(tabMount);
+        if (currentAdminTab === 'ads') renderAdminAdsTab(tabMount);
+        if (currentAdminTab === 'controls') renderAdminControlsTab(tabMount);
+      }
+
+      // TAB 1: ADD / EDIT / DELETE NEWS
+      function renderAdminNewsTab(container) {
+        const todayIso = new Date().toISOString().slice(0, 10);
+        container.innerHTML = `
+          <div class="admin-grid">
+            <section class="card admin-card">
+              <h2 id="newsFormHeading">Add New Story</h2>
+              <form id="publishArticleForm">
+                <div class="form-group">
+                  <label>Headline</label>
+                  <input type="text" id="artTitle" required placeholder="e.g., Municipal Council Approves New Bus Corridor">
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                  <div class="form-group">
+                    <label>Category</label>
+                    <select id="artCategory">
+                      <option value="City">City</option>
+                      <option value="Politics">Politics</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Publish Date (For Calendar)</label>
+                    <input type="date" id="artDate" value="${todayIso}" required>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>Author / Bureau</label>
+                  <input type="text" id="artAuthor" placeholder="Rushichar City Desk">
+                </div>
+                <div class="form-group">
+                  <label>Image URL (optional) or Upload Photo</label>
+                  <input type="text" id="artImageUrl" placeholder="https://...">
+                  <input type="file" id="artImageFile" accept="image/*" style="margin-top:6px;">
+                </div>
+                <div class="form-group">
+                  <label>Short Summary</label>
+                  <textarea id="artSummary" rows="2" required placeholder="2-sentence overview..."></textarea>
+                </div>
+                <div class="form-group">
+                  <label>Full Article Content (separate paragraphs with new lines)</label>
+                  <textarea id="artContent" rows="5" required placeholder="Write the full daily report here..."></textarea>
+                </div>
+                <div style="display:flex;gap:18px;margin-bottom:14px;font-size:13.5px;font-weight:600;">
+                  <label><input type="checkbox" id="artFeatured"> Set as Lead Story</label>
+                  <label><input type="checkbox" id="artBreaking"> Add to Breaking News Bar</label>
+                </div>
+                <div style="display:flex;gap:10px;">
+                  <button type="submit" class="btn-primary" id="artSubmitBtn">Publish Story Now</button>
+                  <button type="button" class="btn-outline" id="cancelEditBtn" style="display:none;">Cancel Edit</button>
+                </div>
+              </form>
+            </section>
+
+            <section class="card admin-card">
+              <h2>Manage All News Stories</h2>
+              <div id="adminArticlesList" style="max-height:540px;overflow-y:auto;"></div>
+            </section>
+          </div>
+        `;
+
+        function resetNewsForm() {
+          editingArticleId = null;
+          document.getElementById('publishArticleForm').reset();
+          document.getElementById('artDate').value = todayIso;
+          document.getElementById('newsFormHeading').textContent = 'Add New Story';
+          document.getElementById('artSubmitBtn').textContent = 'Publish Story Now';
+          document.getElementById('cancelEditBtn').style.display = 'none';
+        }
+
+        document.getElementById('cancelEditBtn').onclick = resetNewsForm;
+
+        function refreshList() {
+          const { articles } = getStoreData();
+          const list = document.getElementById('adminArticlesList');
+          list.innerHTML = articles.map(a => `
+            <div class="compact-item" style="justify-content:space-between;align-items:center;">
+              <div style="padding-right:8px;">
+                <div style="font-weight:700;font-size:13.5px;">${escapeHtml(a.title)}</div>
+                <div class="compact-meta">${escapeHtml(a.category)} &bull; ${formatReadableDate(a.date)} ${a.featured ? '&bull; LEAD' : ''}</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-shrink:0;">
+                <button class="btn-secondary" data-edit-id="${escapeHtml(a.id)}">Edit</button>
+                <button class="btn-danger" data-del-id="${escapeHtml(a.id)}">Delete</button>
+              </div>
+            </div>
+          `).join('');
+
+          list.querySelectorAll('[data-edit-id]').forEach(btn => {
+            btn.onclick = () => {
+              const { articles: curr } = getStoreData();
+              const art = curr.find(x => x.id === btn.dataset.editId);
+              if (!art) return;
+              editingArticleId = art.id;
+              document.getElementById('artTitle').value = art.title;
+              document.getElementById('artCategory').value = art.category;
+              document.getElementById('artDate').value = art.date;
+              document.getElementById('artAuthor').value = art.author;
+              document.getElementById('artImageUrl').value = art.image.startsWith('data:image/svg+xml') ? '' : art.image;
+              document.getElementById('artSummary').value = art.summary;
+              document.getElementById('artContent').value = Array.isArray(art.content) ? art.content.join('\n\n') : art.content;
+              document.getElementById('artFeatured').checked = !!art.featured;
+              document.getElementById('newsFormHeading').textContent = 'Edit Existing Story';
+              document.getElementById('artSubmitBtn').textContent = 'Save Changes';
+              document.getElementById('cancelEditBtn').style.display = 'inline-block';
+            };
+          });
+
+          list.querySelectorAll('[data-del-id]').forEach(btn => {
+            btn.onclick = () => {
+              const { articles: curr } = getStoreData();
+              const updated = curr.filter(item => item.id !== btn.dataset.delId);
+              safeStorage.setLocal(STORAGE_KEYS.articles, JSON.stringify(updated));
+              if (editingArticleId === btn.dataset.delId) resetNewsForm();
+              refreshList();
+              refreshTop10Drawer();
+              showToast('Article deleted.');
+            };
+          });
+        }
+
+        document.getElementById('publishArticleForm').onsubmit = async (e) => {
+          e.preventDefault();
+          const { articles, breakingNews } = getStoreData();
+          const title = document.getElementById('artTitle').value.trim();
+          const category = document.getElementById('artCategory').value;
+          const date = document.getElementById('artDate').value;
+          const author = document.getElementById('artAuthor').value.trim() || 'Rushichar Desk';
+          const summary = document.getElementById('artSummary').value.trim();
+          const content = document.getElementById('artContent').value.trim().split('\n').filter(Boolean);
+          const featured = document.getElementById('artFeatured').checked;
+          let imageUrl = document.getElementById('artImageUrl').value.trim();
+          const fileInput = document.getElementById('artImageFile');
+
+          if (fileInput.files && fileInput.files[0]) {
+            imageUrl = await readFileAsDataUrl(fileInput.files[0]);
+          }
+
+          if (editingArticleId) {
+            const updated = articles.map(a => {
+              if (a.id !== editingArticleId) return featured ? { ...a, featured: false } : a;
+              return {
+                ...a,
+                title, category, date, author, summary, content, featured,
+                image: imageUrl || a.image
+              };
+            });
+            safeStorage.setLocal(STORAGE_KEYS.articles, JSON.stringify(updated));
+            showToast('Story updated successfully!');
+          } else {
+            const newId = 'art-' + Date.now();
+            if (!imageUrl) {
+              imageUrl = makeEditorialGraphic(title, '#091834', '#1d3b72', category.toUpperCase());
+            }
+            const newArticle = {
+              id: newId, title, category, date,
+              time: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+              author, featured, tags: [category], image: imageUrl, summary, content
+            };
+            const baseList = featured ? articles.map(a => ({ ...a, featured: false })) : articles;
+            safeStorage.setLocal(STORAGE_KEYS.articles, JSON.stringify([newArticle, ...baseList]));
+
+            if (document.getElementById('artBreaking').checked) {
+              const brk = [{ id: 'brk-' + Date.now(), text: title, articleId: newId }, ...breakingNews];
+              safeStorage.setLocal(STORAGE_KEYS.breaking, JSON.stringify(brk));
+              breakingDismissed = false;
+              renderBreakingAndTopics(false);
+            }
+            showToast('New story published to Rushichar!');
+          }
+
+          resetNewsForm();
+          refreshList();
+          refreshTop10Drawer();
+        };
+
+        refreshList();
+      }
+
+      // TAB 2: THEME, COLORS & BRANDING
+      function renderAdminThemeTab(container) {
+        const { theme } = getStoreData();
+        const presets = [
+          { name: 'Rushichar Classic', navyDark: '#091834', navy: '#0e244d', red: '#cc0000', redDark: '#9e0000', accentOrange: '#ff5722', bg: '#f4f6f9', surface: '#ffffff', textMain: '#18202c' },
+          { name: 'Midnight Slate', navyDark: '#111827', navy: '#1f2937', red: '#dc2626', redDark: '#991b1b', accentOrange: '#f59e0b', bg: '#f1f5f9', surface: '#ffffff', textMain: '#0f172a' },
+          { name: 'Civic Emerald', navyDark: '#062c22', navy: '#0c4a3a', red: '#c81e1e', redDark: '#9b1c1c', accentOrange: '#fbbf24', bg: '#f3f7f5', surface: '#ffffff', textMain: '#11221c' },
+          { name: 'Royal Burgundy', navyDark: '#2c0b1e', navy: '#4a1233', red: '#d90429', redDark: '#a0031e', accentOrange: '#ff9f1c', bg: '#f8f5f7', surface: '#ffffff', textMain: '#24141d' }
+        ];
+
+        container.innerHTML = `
+          <section class="card admin-card">
+            <h2>Theme, Colors &amp; Site Branding</h2>
+
+            <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:8px;">Quick Theme Presets</label>
+            <div class="preset-grid">
+              ${presets.map((p, i) => `
+                <button type="button" class="preset-btn" data-preset-idx="${i}">
+                  <span class="swatch" style="background:${p.navyDark};"></span>
+                  <span class="swatch" style="background:${p.red};"></span>
+                  ${escapeHtml(p.name)}
+                </button>
+              `).join('')}
+            </div>
+
+            <form id="themeSettingsForm">
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
+                <div class="form-group">
+                  <label>Website Name (Badge)</label>
+                  <input type="text" id="thSiteName" value="${escapeHtml(theme.siteName)}" required>
+                </div>
+                <div class="form-group">
+                  <label>Header Tagline</label>
+                  <input type="text" id="thTagline" value="${escapeHtml(theme.tagline)}">
+                </div>
+                <div class="form-group">
+                  <label>Edition Pill Text</label>
+                  <input type="text" id="thEdition" value="${escapeHtml(theme.editionText)}">
+                </div>
+                <div class="form-group">
+                  <label>Typography Style</label>
+                  <select id="thFontPreset">
+                    <option value="editorial" ${theme.fontPreset === 'editorial' ? 'selected' : ''}>Editorial Serif + Inter</option>
+                    <option value="modern" ${theme.fontPreset === 'modern' ? 'selected' : ''}>Modern Clean Poppins</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="color-row">
+                <div class="color-field"><label>Header Primary</label><input type="color" id="thNavyDark" value="${theme.navyDark}"></div>
+                <div class="color-field"><label>Secondary Navy</label><input type="color" id="thNavy" value="${theme.navy}"></div>
+                <div class="color-field"><label>Breaking / Accent</label><input type="color" id="thRed" value="${theme.red}"></div>
+                <div class="color-field"><label>Nav Active Line</label><input type="color" id="thOrange" value="${theme.accentOrange}"></div>
+                <div class="color-field"><label>Page Background</label><input type="color" id="thBg" value="${theme.bg}"></div>
+                <div class="color-field"><label>Card Surface</label><input type="color" id="thSurface" value="${theme.surface}"></div>
+                <div class="color-field"><label>Main Text Color</label><input type="color" id="thTextMain" value="${theme.textMain}"></div>
+              </div>
+
+              <div style="display:flex;gap:10px;">
+                <button type="submit" class="btn-primary">Save &amp; Apply Theme</button>
+                <button type="button" class="btn-outline" id="resetThemeBtn">Restore Default Theme</button>
+              </div>
+            </form>
+          </section>
+        `;
+
+        container.querySelectorAll('[data-preset-idx]').forEach(btn => {
+          btn.onclick = () => {
+            const p = presets[Number(btn.dataset.presetIdx)];
+            document.getElementById('thNavyDark').value = p.navyDark;
+            document.getElementById('thNavy').value = p.navy;
+            document.getElementById('thRed').value = p.red;
+            document.getElementById('thOrange').value = p.accentOrange;
+            document.getElementById('thBg').value = p.bg;
+            document.getElementById('thSurface').value = p.surface;
+            document.getElementById('thTextMain').value = p.textMain;
+          };
+        });
+
+        document.getElementById('themeSettingsForm').onsubmit = (e) => {
+          e.preventDefault();
+          const updated = {
+            siteName: document.getElementById('thSiteName').value.trim() || 'RUSHICHAR',
+            tagline: document.getElementById('thTagline').value.trim(),
+            editionText: document.getElementById('thEdition').value.trim(),
+            fontPreset: document.getElementById('thFontPreset').value,
+            navyDark: document.getElementById('thNavyDark').value,
+            navy: document.getElementById('thNavy').value,
+            red: document.getElementById('thRed').value,
+            redDark: document.getElementById('thRed').value,
+            accentOrange: document.getElementById('thOrange').value,
+            bg: document.getElementById('thBg').value,
+            surface: document.getElementById('thSurface').value,
+            textMain: document.getElementById('thTextMain').value
+          };
+          safeStorage.setLocal(STORAGE_KEYS.theme, JSON.stringify(updated));
+          applyThemeToDocument();
+          showToast('Theme & colors applied across the website!');
+        };
+
+        document.getElementById('resetThemeBtn').onclick = () => {
+          safeStorage.removeLocal(STORAGE_KEYS.theme);
+          applyThemeToDocument();
+          showToast('Default theme restored.');
+          renderAdminThemeTab(container);
+        };
+      }
+
+      // TAB 3: UPLOAD & MANAGE ADVERTISEMENTS
+      function renderAdminAdsTab(container) {
+        container.innerHTML = `
+          <div class="admin-grid">
+            <section class="card admin-card">
+              <h2>Upload / Configure Advertisement</h2>
+              <form id="adManagerForm">
+                <div class="form-group">
+                  <label>Ad Slot Placement</label>
+                  <select id="adSlotSelect">
+                    <option value="topBanner">Top Leaderboard Ad (Center Wide)</option>
+                    <option value="sidebarBox">Right Sidebar Ad Box</option>
+                    <option value="leftSkyscraper">Left Vertical Rail Ad</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Ad Type</label>
+                  <select id="adTypeSelect">
+                    <option value="empty">Empty Placeholder</option>
+                    <option value="image">Image Advertisement</option>
+                    <option value="video">Video Advertisement (MP4 / WebM)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Image or Video URL</label>
+                  <input type="text" id="adMediaUrl" placeholder="https://.../banner.jpg or promo.mp4">
+                </div>
+                <div class="form-group">
+                  <label>Or Upload Image / Video File from Computer</label>
+                  <input type="file" id="adMediaFile" accept="image/*,video/*">
+                </div>
+                <div class="form-group">
+                  <label>Click Destination URL (for Image Ads)</label>
+                  <input type="text" id="adLinkUrl" placeholder="https://sponsor-website.com">
+                </div>
+                <button type="submit" class="btn-primary">Save Ad Block</button>
+              </form>
+            </section>
+
+            <section class="card admin-card">
+              <h2>Live Slot Preview</h2>
+              <div id="adAdminPreview"></div>
+            </section>
+          </div>
+        `;
+
+        const slotSel = document.getElementById('adSlotSelect');
+        const typeSel = document.getElementById('adTypeSelect');
+        const urlInput = document.getElementById('adMediaUrl');
+        const linkInput = document.getElementById('adLinkUrl');
+        const fileInput = document.getElementById('adMediaFile');
+
+        function loadSlot() {
+          const { ads } = getStoreData();
+          const slot = ads[slotSel.value] || { type: 'empty', mediaUrl: '', linkUrl: '#' };
+          typeSel.value = slot.type || 'empty';
+          urlInput.value = slot.mediaUrl || '';
+          linkInput.value = slot.linkUrl || '#';
+          const sizeClass = slotSel.value === 'topBanner' ? 'ad-leaderboard' : (slotSel.value === 'leftSkyscraper' ? 'ad-skyscraper' : 'ad-rectangle');
+          document.getElementById('adAdminPreview').innerHTML = renderAdMarkup(slotSel.value, sizeClass);
+        }
+
+        slotSel.onchange = loadSlot;
+        loadSlot();
+
+        document.getElementById('adManagerForm').onsubmit = async (e) => {
+          e.preventDefault();
+          const { ads } = getStoreData();
+          let media = urlInput.value.trim();
+          if (fileInput.files && fileInput.files[0]) {
+            media = await readFileAsDataUrl(fileInput.files[0]);
+          }
+          ads[slotSel.value] = {
+            ...ads[slotSel.value],
+            type: typeSel.value,
+            mediaUrl: typeSel.value === 'empty' ? '' : media,
+            linkUrl: linkInput.value.trim() || '#'
+          };
+          safeStorage.setLocal(STORAGE_KEYS.ads, JSON.stringify(ads));
+          loadSlot();
+          showToast('Advertisement slot updated!');
+        };
+      }
+
+      // TAB 4: BREAKING TICKER, TRENDING TOPICS & ADMIN LOGIN ACCOUNTS
+      function renderAdminControlsTab(container) {
+        container.innerHTML = `
+          <div class="admin-grid">
+            <section class="card admin-card">
+              <h2>Breaking News Ticker &amp; Trending Pills</h2>
+              <form id="addBreakingForm" style="display:flex;gap:8px;margin-bottom:14px;">
+                <input type="text" id="newBreakingText" required placeholder="Add new Breaking News headline..." style="flex:1;padding:9px;border:1px solid #cbd5e1;border-radius:6px;">
+                <button type="submit" class="btn-primary">Add</button>
+              </form>
+              <div id="breakingManageList" style="margin-bottom:22px;"></div>
+
+              <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:6px;">Trending Topic Pills (comma separated)</label>
+              <form id="topicsSaveForm" style="display:flex;gap:8px;">
+                <input type="text" id="topicsCsvInput" style="flex:1;padding:9px;border:1px solid #cbd5e1;border-radius:6px;">
+                <button type="submit" class="btn-primary">Update Tags</button>
+              </form>
+            </section>
+
+            <section class="card admin-card">
+              <h2>Admin Login IDs &amp; Passwords</h2>
+              <form id="addAccountForm" style="margin-bottom:16px;">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                  <div class="form-group">
+                    <label>Login ID</label>
+                    <input type="text" id="accNewId" required placeholder="e.g., editor2">
+                  </div>
+                  <div class="form-group">
+                    <label>Role Label</label>
+                    <input type="text" id="accNewRole" required placeholder="e.g., Night Desk">
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>Password (adds or updates password if ID exists)</label>
+                  <input type="text" id="accNewPwd" required placeholder="Enter new password">
+                </div>
+                <button type="submit" class="btn-primary">Save Login Account</button>
+              </form>
+              <div id="accountsManageList"></div>
+            </section>
+          </div>
+        `;
+
+        function refreshControls() {
+          const { breakingNews, trendingTags, accounts } = getStoreData();
+          document.getElementById('topicsCsvInput').value = trendingTags.join(', ');
+
+          const brkList = document.getElementById('breakingManageList');
+          brkList.innerHTML = breakingNews.map(b => `
+            <div class="compact-item" style="justify-content:space-between;align-items:center;">
+              <span style="font-size:13px;font-weight:600;padding-right:10px;">${escapeHtml(b.text)}</span>
+              <button class="btn-danger" data-del-brk="${escapeHtml(b.id)}">Remove</button>
+            </div>
+          `).join('');
+          brkList.querySelectorAll('[data-del-brk]').forEach(btn => {
+            btn.onclick = () => {
+              const updated = getStoreData().breakingNews.filter(x => x.id !== btn.dataset.delBrk);
+              safeStorage.setLocal(STORAGE_KEYS.breaking, JSON.stringify(updated));
+              renderBreakingAndTopics(false);
+              refreshControls();
+              showToast('Breaking item removed.');
+            };
+          });
+
+          const accList = document.getElementById('accountsManageList');
+          accList.innerHTML = accounts.map(acc => `
+            <div class="compact-item" style="justify-content:space-between;align-items:center;">
+              <div>
+                <strong>${escapeHtml(acc.id)}</strong> <span style="font-size:12px;color:var(--text-muted);">(${escapeHtml(acc.role)})</span>
+                <div class="compact-meta">Password: <code>${escapeHtml(acc.password)}</code></div>
+              </div>
+              ${acc.id !== 'admin' ? `<button class="btn-danger" data-del-acc="${escapeHtml(acc.id)}">Remove</button>` : '<span style="font-size:11px;font-weight:700;color:var(--navy);">PRIMARY</span>'}
+            </div>
+          `).join('');
+          accList.querySelectorAll('[data-del-acc]').forEach(btn => {
+            btn.onclick = () => {
+              const updated = getStoreData().accounts.filter(x => x.id !== btn.dataset.delAcc);
+              safeStorage.setLocal(STORAGE_KEYS.accounts, JSON.stringify(updated));
+              refreshControls();
+              showToast('Account removed from dropdown.');
+            };
+          });
+        }
+
+        document.getElementById('addBreakingForm').onsubmit = (e) => {
+          e.preventDefault();
+          const text = document.getElementById('newBreakingText').value.trim();
+          if (!text) return;
+          const updated = [{ id: 'brk-' + Date.now(), text, articleId: '' }, ...getStoreData().breakingNews];
+          safeStorage.setLocal(STORAGE_KEYS.breaking, JSON.stringify(updated));
+          breakingDismissed = false;
+          renderBreakingAndTopics(false);
+          e.target.reset();
+          refreshControls();
+          showToast('Breaking news added!');
+        };
+
+        document.getElementById('topicsSaveForm').onsubmit = (e) => {
+          e.preventDefault();
+          const list = document.getElementById('topicsCsvInput').value.split(',').map(s => s.trim()).filter(Boolean);
+          safeStorage.setLocal(STORAGE_KEYS.tags, JSON.stringify(list));
+          showToast('Trending Topic pills updated!');
+          refreshControls();
+        };
+
+        document.getElementById('addAccountForm').onsubmit = (e) => {
+          e.preventDefault();
+          const id = document.getElementById('accNewId').value.trim();
+          const role = document.getElementById('accNewRole').value.trim();
+          const password = document.getElementById('accNewPwd').value;
+          const curr = [...getStoreData().accounts];
+          const idx = curr.findIndex(a => a.id === id);
+          if (idx >= 0) curr[idx] = { id, role, password };
+          else curr.push({ id, role, password });
+          safeStorage.setLocal(STORAGE_KEYS.accounts, JSON.stringify(curr));
+          e.target.reset();
+          showToast('Login ID saved to dropdown list!');
+          refreshControls();
+        };
+
+        refreshControls();
+      }
+
+      // ===== CALENDAR MODAL SETUP =====
+      function setupCalendarModal() {
+        const modal = document.getElementById('calendarModal');
+        const openBtn = document.getElementById('openCalendarBtn');
+        const closeBtn = document.getElementById('closeCalendarBtn');
+        const prevBtn = document.getElementById('calPrevMonth');
+        const nextBtn = document.getElementById('calNextMonth');
+        const monthLabel = document.getElementById('calMonthLabel');
+        const grid = document.getElementById('calDaysGrid');
+
+        let viewYear = 2026;
+        let viewMonth = 11;
+
+        function renderCal() {
+          const { articles } = getStoreData();
+          const datesWithNews = new Set(articles.map(a => a.date));
+          const { params } = parseHashRoute();
+          const activeDate = params.get('date') || (articles[0] ? articles[0].date : '2026-12-06');
+
+          const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+          const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+          monthLabel.textContent = new Date(viewYear, viewMonth, 1).toLocaleDateString('en-US', {
+            month: 'long', year: 'numeric'
+          });
+
+          let html = '';
+          for (let i = 0; i < firstDay; i++) html += '<div></div>';
+          for (let d = 1; d <= daysInMonth; d++) {
+            const mm = String(viewMonth + 1).padStart(2, '0');
+            const dd = String(d).padStart(2, '0');
+            const iso = `${viewYear}-${mm}-${dd}`;
+            const hasNews = datesWithNews.has(iso) ? 'has-news' : '';
+            const selected = iso === activeDate ? 'selected' : '';
+            html += `<button class="cal-day-btn ${hasNews} ${selected}" data-date="${iso}">${d}</button>`;
+          }
+          grid.innerHTML = html;
+
+          grid.querySelectorAll('.cal-day-btn').forEach(btn => {
+            btn.onclick = () => {
+              modal.classList.remove('open');
+              navigateTo(`#archive?date=${btn.dataset.date}`);
+            };
+          });
+        }
+
+        openBtn.onclick = () => {
+          const { articles } = getStoreData();
+          const { params } = parseHashRoute();
+          const activeDate = params.get('date') || (articles[0] ? articles[0].date : '2026-12-06');
+          const [y, m] = activeDate.split('-').map(Number);
+          if (y && m) { viewYear = y; viewMonth = m - 1; }
+          renderCal();
+          modal.classList.add('open');
+        };
+        closeBtn.onclick = () => modal.classList.remove('open');
+        modal.onclick = (e) => { if (e.target === modal) modal.classList.remove('open'); };
+        prevBtn.onclick = () => { viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; } renderCal(); };
+        nextBtn.onclick = () => { viewMonth++; if (viewMonth > 11) { viewMonth = 0; viewYear++; } renderCal(); };
+      }
+
+      // ===== ROUTER =====
+      function renderRoute() {
+        const { route, params } = parseHashRoute();
+        const viewport = document.getElementById('app-viewport');
+        const { theme } = getStoreData();
+
+        document.querySelectorAll('#mainNav a').forEach(a => {
+          a.classList.toggle('active', a.dataset.route === route);
+        });
+        document.getElementById('mobileDrawer').classList.remove('open');
+        document.getElementById('top10Drawer').classList.remove('open');
+        document.getElementById('top10Backdrop').classList.remove('open');
+
+        renderBreakingAndTopics(route === 'home' || route === 'city' || route === 'politics');
+        refreshTop10Drawer();
+
+        if (route === 'city') {
+          document.title = `City Happenings - ${theme.siteName}`;
+          renderCategoryView(viewport, 'City', 'Civic infrastructure, traffic advisories, water & power updates, and daily neighborhood developments.');
+        } else if (route === 'politics') {
+          document.title = `Politics - ${theme.siteName}`;
+          renderCategoryView(viewport, 'Politics', 'Municipal Council sessions, State Assembly debates, ward policies, and leadership briefings.');
+        } else if (route === 'archive') {
+          document.title = `Calendar Archive - ${theme.siteName}`;
+          renderArchiveView(viewport, params);
+        } else if (route === 'article') {
+          document.title = `Story - ${theme.siteName}`;
+          renderArticleView(viewport, params);
+        } else if (route === 'admin') {
+          document.title = `Admin Panel - ${theme.siteName}`;
+          renderAdminView(viewport);
+        } else {
+          document.title = `${theme.siteName} - Daily City Happenings & Politics`;
+          renderHomeView(viewport);
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      // Delegated link handling for guaranteed smooth preview navigation
+      document.addEventListener('click', (e) => {
+        const link = e.target.closest('a[href^="#"]');
+        if (!link) return;
+        e.preventDefault();
+        navigateTo(link.getAttribute('href'));
+      });
+
+      document.addEventListener('DOMContentLoaded', () => {
+        applyThemeToDocument();
+
+        document.getElementById('mobileMenuBtn').onclick = () => {
+          document.getElementById('mobileDrawer').classList.toggle('open');
+        };
+        document.getElementById('toggleSearchBtn').onclick = () => {
+          document.getElementById('searchBarWrap').classList.toggle('open');
+        };
+        document.getElementById('globalSearchForm').onsubmit = (e) => {
+          e.preventDefault();
+          const q = document.getElementById('globalSearchInput').value.trim();
+          if (q) navigateTo(`#archive?q=${encodeURIComponent(q)}`);
+        };
+
+        const drawer = document.getElementById('top10Drawer');
+        const backdrop = document.getElementById('top10Backdrop');
+        const setDrawer = (open) => {
+          drawer.classList.toggle('open', open);
+          backdrop.classList.toggle('open', open);
+        };
+        document.getElementById('openTop10Btn').onclick = () => setDrawer(true);
+        document.getElementById('closeTop10Btn').onclick = () => setDrawer(false);
+        backdrop.onclick = () => setDrawer(false);
+
+        setupCalendarModal();
+        window.addEventListener('hashchange', () => {
+          currentHash = window.location.hash || '#home';
+          renderRoute();
+        });
+        renderRoute();
+      });
+    })();
+  </script>
+</body>
+</html>
